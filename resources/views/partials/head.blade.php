@@ -67,6 +67,176 @@
 
 
 
+        /* Modal Overlay */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.3s ease;
+}
+
+/* Modal Content */
+.modal-content {
+    background: white;
+    border-radius: 12px;
+    max-width: 600px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: slideUp 0.3s ease;
+}
+
+        /* Modal Header */
+        .modal-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        }
+
+        .modal-header h3 {
+        margin: 0;
+        font-size: 20px;
+        color: #1f2937;
+        }
+
+        .modal-close {
+        background: none;
+        border: none;
+        font-size: 28px;
+        cursor: pointer;
+        color: #9ca3af;
+        transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+        color: #ef4444;
+        }
+
+        /* Modal Body */
+        .modal-body {
+        padding: 24px;
+        }
+
+        /* Form Group */
+        .form-group {
+        margin-bottom: 20px;
+        }
+
+        .form-group label {
+        display: block;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 6px;
+        font-size: 14px;
+        }
+
+        .form-group .required {
+        color: #ef4444;
+        margin-left: 2px;
+        }
+
+        .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+        }
+
+        .form-control:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* GeoJSON Preview */
+        .geojson-preview {
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        padding: 12px;
+        max-height: 200px;
+        overflow: auto;
+        }
+
+        .geojson-preview pre {
+        margin: 0;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        color: #1f2937;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        }
+
+        /* Modal Footer */
+        .modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        }
+
+        /* Buttons */
+        .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+        }
+
+        .btn-secondary {
+        background: #e5e7eb;
+        color: #374151;
+        }
+
+        .btn-secondary:hover {
+        background: #d1d5db;
+        }
+
+        .btn-primary {
+        background: #3b82f6;
+        color: white;
+        }
+
+        .btn-primary:hover {
+        background: #2563eb;
+        }
+
+        .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+        }
+
+
+
 
 </style>
 
@@ -100,6 +270,14 @@
 
 <link rel="stylesheet" href="https://unpkg.com/@maplibre/maplibre-gl-geocoder@1.5.0/dist/maplibre-gl-geocoder.css" />
 <script src="https://unpkg.com/@maplibre/maplibre-gl-geocoder@1.5.0/dist/maplibre-gl-geocoder.min.js"></script>
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/@watergis/maplibre-gl-terradraw@1.0.1/dist/maplibre-gl-terradraw.umd.js"></script>
+<link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@watergis/maplibre-gl-terradraw@1.0.1/dist/maplibre-gl-terradraw.css"
+/>
 
 
 @fonts

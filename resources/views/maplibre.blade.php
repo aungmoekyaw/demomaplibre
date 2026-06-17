@@ -109,6 +109,56 @@
         </div> 
 
 
+
+
+        <!-- Modal Background Overlay -->
+        <div id="drawingModal" class="modal-overlay" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>✏️ Save Drawing</h3>
+                    <button class="modal-close" onclick="closeModal()">&times;</button>
+                </div>
+                
+                <div class="modal-body">
+                    <!-- Dataset Name Input -->
+                    <div class="form-group">
+                        <label for="datasetName">Dataset Name <span class="required">*</span></label>
+                        <input type="text" id="datasetName" class="form-control" placeholder="Enter dataset name..." required>
+                    </div>
+
+                    <!-- Geometry Type Input -->
+                    <div class="form-group">
+                        <label for="geometryType">Geometry Type <span class="required">*</span></label>
+                        <select id="geometryType" class="form-control" required>
+                            <option value="">Select type...</option>
+                            <option value="Polygon">Polygon</option>
+                            <option value="LineString">LineString</option>
+                            <option value="Point">Point</option>
+                            <option value="MultiPolygon">MultiPolygon</option>
+                        </select>
+                    </div>
+
+                    <!-- GeoJSON Preview -->
+                    <div class="form-group">
+                        <label>GeoJSON Data</label>
+                        <div class="geojson-preview" id="geojsonPreview">
+                            <pre><code id="geojsonCode">No data yet...</code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button class="btn btn-primary" id="submitBtn" onclick="submitDrawing()">
+                        <span id="submitText">💾 Save to Database</span>
+                        <span id="submitSpinner" style="display: none;">⏳ Saving...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+
         @if(session('success'))
             <div class="bg-green-500 text-white p-3 rounded">
                 {{ session('success') }}
@@ -137,11 +187,101 @@
         <script>
                 let map;
                 let currentFilter = 'all';
-                
+                let currentmakerstate ='false';
+                const allLocations = @json($businesses);
+                let currentGeoJSON = null;
+                let currentDrawingData = null;
+
+
+
+
+
+              
 
                
+
+
+
                
-                const allLocations = @json($businesses);
+
+                class ToggleSwitchControl {
+                        constructor() {
+                            this._container = null;
+                        }
+
+                        onAdd(map) {
+                            this._container = document.createElement('div');
+                            this._container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+                            this._container.style.cssText = 'padding: 5px 12px; background: white; border-radius: 4px; box-shadow: 0 0 0 2px rgba(0,0,0,0.1);';
+
+                           
+                            const wrapper = document.createElement('div');
+                            wrapper.style.cssText = 'display: flex; align-items: center; gap: 10px; font-family: Arial, sans-serif; font-size: 13px;';
+
+                            
+                            const textLabel = document.createElement('span');
+                            textLabel.textContent = '📍 Marker On/Off';
+                            textLabel.style.cssText = 'color: #333; font-weight: 500; user-select: none; white-space: nowrap;';
+
+                            
+                            const switchLabel = document.createElement('label');
+                            switchLabel.className = 'switch';
+                            switchLabel.style.cssText = 'display: flex; align-items: center; cursor: pointer; margin: 0;';
+
+                            const input = document.createElement('input');
+                            input.type = 'checkbox';
+                            input.checked = false;
+
+                            const span = document.createElement('span');
+                            span.className = 'slider round';
+                            span.style.cssText = 'position: relative; display: inline-block; width: 40px; height: 24px; background-color: #ccc; border-radius: 24px; transition: .4s; flex-shrink: 0;';
+
+                            const sliderThumb = document.createElement('span');
+                            sliderThumb.style.cssText = 'position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: .4s;';
+                            span.appendChild(sliderThumb);
+
+                            switchLabel.appendChild(input);
+                            
+
+                            
+                            wrapper.appendChild(textLabel);
+                            wrapper.appendChild(switchLabel);
+
+                           
+                            this._container.appendChild(wrapper);
+
+                            
+                            input.addEventListener('change', (e) => {
+                                const isChecked = e.target.checked;
+
+                                if (isChecked) {
+                                    span.style.backgroundColor = '#4CAF50';
+                                    sliderThumb.style.transform = 'translateX(16px)';
+                                } else {
+                                    span.style.backgroundColor = '#ccc';
+                                    sliderThumb.style.transform = 'translateX(0px)';
+                                }
+
+                                console.log('Toggle state changed to:', isChecked);
+                                if (isChecked) {
+                                    currentmakerstate = true;
+                                } else {
+                                    currentmakerstate = false;
+                                }
+                            });
+
+                            return this._container;
+                        }
+
+                        onRemove() {
+                            if (this._container.parentNode) {
+                                this._container.parentNode.removeChild(this._container);
+                            }
+                            this._container = null;
+                        }
+                }
+
+               
 
 
                  
@@ -404,26 +544,199 @@
                     });
                     
                     map.addControl(new maplibregl.NavigationControl(), 'top-right');
+
+
+                    const draw = new MaplibreTerradrawControl.MaplibreTerradrawControl({
+                            modes: [
+                                // 'render', comment this to always show drawing tool
+                                'point',
+                                'linestring',
+                                'polygon',
+                                'rectangle',
+                                'circle',
+                                'freehand',
+                                'angled-rectangle',
+                                'sensor',
+                                'sector',
+                                'select',
+                                'delete-selection',
+                                'delete',
+                                'download'
+                            ],
+                            open: true,
+                    });
+
+
+                     
+                draw.on('drawend', (event) => {
+                   
+                    currentDrawingData = event.data;
+                    currentGeoJSON = event.data.geometry;
+                    
+                   
+                    openModal(event.data);
+                });
+
+                
+                function openModal(geojsonData) {
+                    const modal = document.getElementById('drawingModal');
+                    const geojsonCode = document.getElementById('geojsonCode');
+                    
+                    
+                    geojsonCode.textContent = JSON.stringify(geojsonData, null, 2);
+                    
+                   
+                    document.getElementById('datasetName').value = '';
+                    document.getElementById('geometryType').value = '';
+                    
+                   
+                    if (geojsonData.geometry) {
+                        const type = geojsonData.geometry.type;
+                        const typeSelect = document.getElementById('geometryType');
+                        for (let option of typeSelect.options) {
+                            if (option.value === type) {
+                                typeSelect.value = type;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    modal.style.display = 'flex';
+                }
+
+                
+                function closeModal() {
+                    document.getElementById('drawingModal').style.display = 'none';
+                    currentGeoJSON = null;
+                    currentDrawingData = null;
+                }
+
+               
+                async function submitDrawing() {
+                    const datasetName = document.getElementById('datasetName').value.trim();
+                    const geometryType = document.getElementById('geometryType').value;
+                    const submitBtn = document.getElementById('submitBtn');
+                    const submitText = document.getElementById('submitText');
+                    const submitSpinner = document.getElementById('submitSpinner');
+                    
+                   
+                    if (!datasetName) {
+                        alert('Please enter a dataset name.');
+                        document.getElementById('datasetName').focus();
+                        return;
+                    }
+                    
+                    if (!geometryType) {
+                        alert('Please select a geometry type.');
+                        document.getElementById('geometryType').focus();
+                        return;
+                    }
+                    
+                    if (!currentGeoJSON) {
+                        alert('No drawing data found. Please draw something first.');
+                        return;
+                    }
+                    
+                    
+                    submitBtn.disabled = true;
+                    submitText.style.display = 'none';
+                    submitSpinner.style.display = 'inline';
+                    
+                    try {
+                       
+                        const payload = {
+                            dataset_name: datasetName,
+                            geometry_type: geometryType,
+                            geojson: currentDrawingData 
+                        };
+                        
+                       
+                        const response = await fetch('/api/save-drawing', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (response.ok) {
+                           
+                            alert('✅ Drawing saved successfully!');
+                            console.log('Saved:', result);
+                            closeModal();
+                            
+                           
+                        } else {
+                           
+                            alert('❌ Error: ' + (result.message || 'Failed to save drawing'));
+                            console.error('Server error:', result);
+                        }
+                        
+                    } catch (error) {
+                        console.error('Network error:', error);
+                        alert('❌ Network error. Please check your connection and try again.');
+                    } finally {
+                       
+                        submitBtn.disabled = false;
+                        submitText.style.display = 'inline';
+                        submitSpinner.style.display = 'none';
+                    }
+                }
+
+                
+                document.addEventListener('click', (event) => {
+                    const modal = document.getElementById('drawingModal');
+                    if (event.target === modal) {
+                        closeModal();
+                    }
+                });
+
+                
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape') {
+                        closeModal();
+                    }
+                });
+                    
+                    map.addControl(draw, 'top-right');
       
+
+
+               
 
 
                     map.on('click', (e) => {
                                 const { lng, lat } = e.lngLat;
                                 
-                                // နှိပ်လိုက်တဲ့နေရာမှာ ရှိပြီးသား marker ရှိမရှိ စစ်ဆေးပါ
+                                
                                 const features = map.queryRenderedFeatures(e.point, {
                                     layers: ['unclustered-point', 'clusters','newdataset-layer','outline-layer'] // စစ်ဆေးမယ့် layer တွေ
                                 });
                                 
-                                // marker ရှိပြီးသားဆိုရင် modal မဖွင့်ပါနဲ့
+                               
                                 if (features.length > 0) {
                                     console.log('Location already exists here');
                                     return;
                                 }
+
+
+                                if(currentmakerstate == true){
+
+                                   
+                                    openModal(lat, lng);
+
+                                }
                                 
-                                // marker မရှိမှသာ modal ဖွင့်ပါ
-                                openModal(lat, lng);
-                            });
+                               
+                        });
+                    
+
+                
+
                     
 
                     class layerSwitcherControl {
@@ -503,11 +816,10 @@
                    map.addControl(new layerSwitcherControl({basemaps: baseMaps, initialBasemap: initialStyle}), 'bottom-left');
 
                    
-                /*
-                    
-                    map.on('load', () => {
-                        renderByType('all');
-                    }); */
+                   const toggleControl = new ToggleSwitchControl();
+                   map.addControl(toggleControl, 'top-right');
+                   
+               
 
 
 
@@ -545,13 +857,13 @@
                     });
                 });
                 
-                // Modal functions 
+               
                 function closeModal() {
                     document.getElementById('modalOverlay').classList.add('hidden');
                 }
                 
                function openModal(lat = '', lng = '') {
-                    // နေရာအသစ်အတွက်မှသာ modal ဖွင့်မယ်
+                    
                     if (!lat || !lng) {
                         console.log('Please click on empty area to add new location');
                         return;
